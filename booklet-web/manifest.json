@@ -1,0 +1,9 @@
+{
+  "name": "Booklet PDF Generator (A5 / A6 / A7 on A4)",
+  "short_name": "Booklet PDF",
+  "description": "Convert Markdown or GitHub URLs into printable A5, A6, or A7 booklets imposed on A4 paper.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f2ec",
+  "theme_color": "#6b1d1d"
+}

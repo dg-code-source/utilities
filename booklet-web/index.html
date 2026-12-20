@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6b1d1d" />
+  <meta name="description" content="Convert Markdown files or GitHub URLs into printable A5, A6, or A7 booklets imposed on A4 paper — runs 100% in your browser, including Android." />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Booklet PDF Generator — A5 / A6 / A7 on A4</title>
+  <!-- Google Fonts for crisp Devanagari & Gurmukhi rendering even on Android/Linux devices -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Serif+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style id="dynamic-print-style"></style>
+  <style id="dynamic-booklet-style"></style>
+</head>
+<body>
+  <div class="app-shell no-print">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-mark" aria-hidden="true">❖</div>
+        <div>
+          <h1>Booklet PDF Generator</h1>
+          <p class="subtitle">A5 &bull; A6 &bull; A7 booklets imposed on A4 &mdash; 100% in your browser</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="status-pill" class="status-pill">Ready</span>
+        <a class="repo-link" href="https://github.com/dg-code-source/utilities/tree/main/a6-booklet-pdf" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Controls Column -->
+      <section class="controls-col" aria-label="Booklet controls">
+        <!-- Source Card -->
+        <div class="panel">
+          <div class="panel-title">1. Source Markdown</div>
+          <div class="source-tabs" role="tablist">
+            <button type="button" class="mini-tab active" data-src-tab="url">GitHub / URL</button>
+            <button type="button" class="mini-tab" data-src-tab="file">Local File</button>
+            <button type="button" class="mini-tab" data-src-tab="paste">Paste Text</button>
+          </div>
+
+          <div id="src-url-pane" class="src-pane active">
+            <div class="input-row">
+              <input id="input-url" type="url" placeholder="https://github.com/.../file.md" inputmode="url" />
+              <button id="btn-load-url" type="button" class="btn btn-primary">Load</button>
+            </div>
+            <div class="sample-row">
+              <button id="btn-sample-gurbani" type="button" class="link-btn">Load sample: gurbani-lyrics.md</button>
+            </div>
+          </div>
+
+          <div id="src-file-pane" class="src-pane">
+            <label class="drop-zone" id="drop-zone" for="input-file">
+              <input id="input-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
+              <span class="drop-title">Tap to pick a <code>.md</code> file</span>
+              <span class="drop-sub">or drag &amp; drop here (stays private on your device)</span>
+            </label>
+          </div>
+
+          <div id="src-paste-pane" class="src-pane">
+            <textarea id="input-paste" rows="5" placeholder="## First Heading&#10;&#10;Line 1&#10;Line 2&#10;&#10;## Second Heading&#10;..."></textarea>
+            <div class="input-row mt-6">
+              <button id="btn-load-paste" type="button" class="btn btn-primary full-w">Use Pasted Markdown</button>
+            </div>
+          </div>
+
+          <div class="detect-row">
+            <span id="detect-badge" class="detect-badge">No document loaded yet.</span>
+            <label class="check-inline">
+              <input id="chk-auto-labels" type="checkbox" checked />
+              <span>Auto-fill labels</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Settings Notebook -->
+        <div class="panel">
+          <div class="ctrl-tabs" role="tablist">
+            <button type="button" class="ctrl-tab active" data-ctrl-tab="layout">Layout &amp; Fit</button>
+            <button type="button" class="ctrl-tab" data-ctrl-tab="cover">Cover &amp; Text</button>
+            <button type="button" class="ctrl-tab" data-ctrl-tab="guide">Print Guide</button>
+          </div>
+
+          <!-- Layout Tab -->
+          <div id="ctrl-layout-pane" class="ctrl-pane active">
+            <div class="field-group">
+              <label class="field-label">Booklet Size (printed on A4)</label>
+              <div class="segmented" id="size-selector">
+                <button type="button" class="seg-btn" data-size="A5">A5 <span>0 cuts</span></button>
+                <button type="button" class="seg-btn active" data-size="A6">A6 <span>1 cut</span></button>
+                <button type="button" class="seg-btn" data-size="A7">A7 <span>2 cuts</span></button>
+              </div>
+              <div id="size-summary" class="field-hint">105 × 148.5 mm &bull; A4 Portrait &bull; Flip LONG edge &bull; 1 horizontal cut</div>
+            </div>
+
+            <div class="field-group">
+              <div class="label-val-row">
+                <label class="field-label" for="range-font">Body Font Size</label>
+                <span class="val-chip"><span id="val-font">8.6</span> pt</span>
+              </div>
+              <div class="slider-row">
+                <button type="button" class="step-btn" data-step-target="font" data-delta="-0.1">−</button>
+                <input id="range-font" type="range" min="7.2" max="11.6" step="0.1" value="8.6" />
+                <button type="button" class="step-btn" data-step-target="font" data-delta="0.1">+</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="label-val-row">
+                <label class="field-label" for="range-lh">Line Spacing</label>
+                <span class="val-chip" id="val-lh">1.39</span>
+              </div>
+              <div class="slider-row">
+                <button type="button" class="step-btn" data-step-target="lh" data-delta="-0.02">−</button>
+                <input id="range-lh" type="range" min="1.18" max="1.80" step="0.02" value="1.39" />
+                <button type="button" class="step-btn" data-step-target="lh" data-delta="0.02">+</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="select-font">Font Style</label>
+              <select id="select-font"></select>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="input-inner-margin">Spine Gutter (mm)</label>
+                <input id="input-inner-margin" type="number" min="4" max="24" step="0.5" value="12.5" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="input-outer-margin">Outer Margin (mm)</label>
+                <input id="input-outer-margin" type="number" min="3" max="20" step="0.5" value="8.5" />
+              </div>
+            </div>
+
+            <div class="inline-opts">
+              <label class="check-inline"><input id="chk-toc" type="checkbox" checked /> <span>Include TOC</span></label>
+              <label class="check-inline">
+                <span>Per page:</span>
+                <input id="input-toc-per-page" type="number" min="6" max="36" value="16" class="num-mini" />
+              </label>
+              <label class="check-inline"><input id="chk-back" type="checkbox" checked /> <span>Back cover</span></label>
+            </div>
+
+            <!-- Live Stats Card -->
+            <div class="stats-card">
+              <div class="stats-title">Live Booklet Summary</div>
+              <div id="stat-pages" class="stat-line">—</div>
+              <div id="stat-sheets" class="stat-line">—</div>
+              <div id="stat-blanks" class="stat-badge">—</div>
+            </div>
+
+            <button id="btn-autofit" type="button" class="btn btn-autofit full-w">
+              ✦ Auto-Fit Font Size to Exact Booklet (0 Blanks)
+            </button>
+            <p class="field-hint mt-4">Automatically fills an exact multiple of 4 (A5), 8 (A6), or 16 (A7) pages.</p>
+          </div>
+
+          <!-- Cover & Text Tab -->
+          <div id="ctrl-cover-pane" class="ctrl-pane">
+            <div class="form-grid">
+              <label for="fld-title">Cover Title (<code>|</code> = break)</label>
+              <input id="fld-title" type="text" value="My Booklet" />
+
+              <label for="fld-subtitle">Cover Subtitle</label>
+              <input id="fld-subtitle" type="text" value="" />
+
+              <label for="fld-invocation">Top Invocation</label>
+              <input id="fld-invocation" type="text" value="" />
+
+              <label for="fld-edition">Edition Footer</label>
+              <input id="fld-edition" type="text" value="Pocket Edition (A6)" />
+
+              <label for="fld-item-label">Item Label (plural)</label>
+              <input id="fld-item-label" type="text" value="sections" />
+
+              <label for="fld-hdr-left">Header Left (even)</label>
+              <input id="fld-hdr-left" type="text" value="" />
+
+              <label for="fld-hdr-right">Header Right (odd)</label>
+              <input id="fld-hdr-right" type="text" value="" />
+
+              <label for="fld-toc-heading">TOC Heading</label>
+              <input id="fld-toc-heading" type="text" value="Contents" />
+
+              <label for="fld-toc-cont">TOC Continued</label>
+              <input id="fld-toc-cont" type="text" value="cont." />
+
+              <label for="fld-back-inv">Back Invocation</label>
+              <input id="fld-back-inv" type="text" value="" />
+
+              <label for="fld-back-quote">Back Quote (<code>|</code> = break)</label>
+              <input id="fld-back-quote" type="text" value="" />
+            </div>
+            <button id="btn-reapply-defaults" type="button" class="btn btn-secondary full-w mt-8">
+              Re-apply Auto-Detected Defaults
+            </button>
+          </div>
+
+          <!-- Print Guide Tab -->
+          <div id="ctrl-guide-pane" class="ctrl-pane">
+            <pre id="guide-content" class="guide-box"></pre>
+            <div class="android-tip">
+              <strong>Android Chrome tip:</strong> Tap <em>Print / Save A4 PDF</em>, pick <strong>Save as PDF</strong>, set Paper Size to <strong>ISO A4</strong>, Orientation matching the sheet, Margins to <strong>None</strong>, and share/print from any printer app.
+            </div>
+          </div>
+        </div>
+
+        <!-- Export / Print Actions -->
+        <div class="panel action-panel">
+          <div class="panel-title">2. Print or Save PDF</div>
+          <div class="export-row">
+            <button id="btn-print-a4" type="button" class="btn btn-primary">
+              Print / Save A4 Booklet PDF
+            </button>
+            <button id="btn-print-single" type="button" class="btn btn-secondary">
+              Single Pages PDF
+            </button>
+          </div>
+          <p class="field-hint mt-6">
+            Uses your browser's built-in HarfBuzz shaping for crisp vector PDFs. Choose <strong>Save as PDF</strong> or print directly at <strong>100% scale, Margins: None</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- Right Preview Column -->
+      <section class="preview-col" aria-label="Live booklet preview">
+        <div class="preview-toolbar">
+          <div class="segmented segmented-sm" id="mode-selector">
+            <button type="button" class="seg-btn active" data-mode="page" id="btn-mode-page">A6 Page</button>
+            <button type="button" class="seg-btn" data-mode="a4_front">A4 Front</button>
+            <button type="button" class="seg-btn" data-mode="a4_back">A4 Back</button>
+          </div>
+
+          <div class="nav-group">
+            <button type="button" id="btn-prev" class="icon-btn" aria-label="Previous page">◀</button>
+            <input id="input-page-num" type="number" min="1" value="1" class="page-input" aria-label="Page or sheet number" />
+            <span id="page-total-lbl" class="page-total">/ —</span>
+            <button type="button" id="btn-next" class="icon-btn" aria-label="Next page">▶</button>
+          </div>
+
+          <div class="jump-group">
+            <button type="button" id="btn-jump-cover" class="chip-btn">Cover</button>
+            <button type="button" id="btn-jump-toc" class="chip-btn">TOC</button>
+            <button type="button" id="btn-jump-center" class="chip-btn">Center</button>
+          </div>
+        </div>
+
+        <div id="preview-stage" class="preview-stage">
+          <div id="preview-empty" class="preview-empty">
+            <div class="empty-icon">📖</div>
+            <h2>Ready to build your booklet</h2>
+            <p>Load a Markdown file, paste a GitHub link, or tap <strong>Load sample: gurbani-lyrics.md</strong> to preview live A5, A6, or A7 sheets right here.</p>
+          </div>
+          <div id="preview-scaler-wrap" class="preview-scaler-wrap" hidden>
+            <div id="preview-scaler" class="preview-scaler"></div>
+          </div>
+        </div>
+
+        <div class="preview-caption-bar">
+          <span id="preview-caption">Load a Markdown document to begin.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Offscreen measurement box for exact DOM pagination -->
+  <div id="measure-sandbox" class="no-print" aria-hidden="true"></div>
+
+  <!-- Print-only root containing exact imposed A4 sheets OR single A5/A6/A7 pages -->
+  <div id="print-root" class="print-only"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
